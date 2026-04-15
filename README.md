@@ -1,8 +1,8 @@
 # TradingView + Claude Code en Windows
 
-Guía completa para conectar **TradingView** a **Claude Code** en Windows, salteando el problema de la app de Microsoft Store.
+Guía para conectar **TradingView** a **Claude Code** en Windows, salteando el problema de la app de Microsoft Store.
 
-> **TL;DR**: La app de TradingView en Windows viene por Microsoft Store y no acepta los flags de debugging que el MCP necesita. Solución: usamos Chrome con la versión web de TradingView. Funciona igual.
+> **TL;DR**: La app de TradingView en Windows viene por Microsoft Store y no acepta los flags de debugging que el MCP necesita. Solución: Chrome con la versión web. Funciona igual.
 
 📺 **Video tutorial**: [link acá cuando subas]
 
@@ -10,181 +10,57 @@ Guía completa para conectar **TradingView** a **Claude Code** en Windows, salte
 
 ## Qué vas a poder hacer
 
-Una vez configurado, podés hablarle a Claude en lenguaje natural y controlar TradingView:
+Una vez configurado, le hablás a Claude en español y controla TradingView:
 
 - *"¿Qué ticker tengo abierto y cómo está el RSI?"*
 - *"Cambiá a NASDAQ:AAPL en timeframe 1 hora"*
-- *"Dame los niveles de soporte y resistencia que dibujó mi indicador de Pine"*
+- *"Dame los niveles que dibujó mi indicador de Pine"*
 - *"Sacame un screenshot del chart"*
 - *"Corré un backtest en replay desde el 1 de marzo"*
 
-El MCP expone **68 tools** para leer y controlar el chart vía Chrome DevTools Protocol (CDP).
+68 tools disponibles — ver [lista completa](https://github.com/LewisWJackson/tradingview-mcp-jackson/blob/main/CLAUDE.md).
 
 ---
 
 ## Por qué no sirve la app de Microsoft Store
 
 - TradingView Desktop por dentro es **Electron** (Chromium empaquetado).
-- Para que Claude pueda controlarla, hay que arrancarla con `--remote-debugging-port=9222`, lo que abre una puerta CDP.
-- Las apps de **Microsoft Store (MSIX/UWP)** descartan silenciosamente esos flags al arrancar → la puerta nunca abre.
-- El instalador `.exe` directo **ya no está disponible**: `tradingview.com/desktop` redirige a la Store.
-
-**Solución**: usar Chrome normal con la versión web de TradingView. Por dentro, la web y la app corren el mismo JavaScript, así que el MCP no nota la diferencia.
-
----
-
-## Requisitos
-
-Necesitás 4 cosas instaladas. Si ya tenés alguna, salteá ese paso.
-
-### 1. Google Chrome
-
-- Descargar: https://www.google.com/chrome/
-- Instalación: Siguiente, Siguiente, Finalizar.
-
-### 2. Node.js
-
-Motor que corre el servidor del MCP.
-
-- Descargar: https://nodejs.org/ → clic en el botón **LTS** (izquierda).
-- Se baja un `.msi`. Doble clic.
-- Instalación: dejar todo por defecto. En "Tools for Native Modules" dejar la casilla **desmarcada**.
-- Verificar en terminal nueva (`Windows + R` → `cmd`):
-
-  ```cmd
-  node --version
-  npm --version
-  ```
-
-  Deben devolver `v20.x.x` y `10.x.x`.
-
-### 3. Git
-
-Para descargar el código del MCP.
-
-- Descargar: https://git-scm.com/download/win
-- Instalación: **Next en todas las pantallas** hasta Install → Finish.
-- Verificar:
-
-  ```cmd
-  git --version
-  ```
-
-### 4. Claude Code
-
-- Descargar e instalar desde la web oficial de Anthropic.
-- Loguearte con tu cuenta.
-
-### 5. Cuenta de TradingView
-
-- Registrarte en https://www.tradingview.com/ (Free alcanza).
-
-### Checkpoint
-
-Abrir un `cmd` **nuevo** y correr:
-
-```cmd
-node --version
-npm --version
-git --version
-```
-
-Si los 3 responden con una versión, estás listo.
+- Claude la controla vía **Chrome DevTools Protocol (CDP)**, que requiere arrancar con `--remote-debugging-port=9222`.
+- Las apps de **Microsoft Store (MSIX/UWP)** descartan esos flags al arrancar → la puerta nunca abre.
+- El instalador `.exe` directo **ya no existe**: `tradingview.com/desktop` redirige a la Store.
+- **Solución**: Chrome normal + TradingView web. El MCP no nota la diferencia — es el mismo JavaScript por debajo.
 
 ---
 
-## Instalación paso a paso
+## Instalación (tardás 5 minutos)
 
-### Paso 1 — Descargar y preparar el MCP
+### Lo único que tenés que hacer a mano
 
-Abrir `cmd`:
+1. **Instalar Claude Code** si no lo tenés. Bajalo de la web oficial de Anthropic. Loguearte.
+2. **Crear una cuenta gratis de TradingView** en https://www.tradingview.com — plan Free alcanza.
 
-```cmd
-cd %USERPROFILE%\Desktop
-git clone https://github.com/LewisWJackson/tradingview-mcp-jackson.git
-cd tradingview-mcp-jackson
-npm install
-copy rules.example.json rules.json
-```
+### Todo lo demás lo hace Claude
 
-`npm install` tarda 30-60 segundos. `rules.json` se personaliza después con tu watchlist — por ahora dejalo así.
+1. Abrí Claude Code.
+2. Abrí el archivo [`PROMPT.md`](./PROMPT.md) de este repo.
+3. **Copiá todo el bloque entre `---INICIO---` y `---FIN---`**.
+4. Pegalo en Claude Code y mandá.
+5. Claude va a:
+   - Chequear qué tenés instalado (Chrome, Node.js, Git).
+   - Instalar automáticamente lo que falte vía `winget`.
+   - Clonar el servidor MCP en tu Escritorio.
+   - Correr `npm install`.
+   - Crear `launch-tv.bat` en tu Escritorio.
+   - Configurar `%USERPROFILE%\.mcp.json`.
 
-### Paso 2 — Bajar el launcher de Chrome
+Cuando termine, te va a decir los últimos pasos manuales (logueo en TradingView + reinicio de Claude Code).
 
-Descargá [`launch-tv.bat`](./launch-tv.bat) de este repo y ponelo en tu Escritorio (o en cualquier carpeta cómoda).
+### Verificación final
 
-O creá el archivo manualmente con este contenido:
-
-```batch
-@echo off
-set CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"
-set PROFILE=%USERPROFILE%\tv-cdp-profile
-
-start "" %CHROME% --remote-debugging-port=9222 --user-data-dir="%PROFILE%" --no-first-run --no-default-browser-check "https://www.tradingview.com/chart/"
-```
-
-Qué hace cada línea:
-
-- `CHROME=...` → ruta a Chrome. Cambiala si lo instalaste en otro lado.
-- `PROFILE=...` → perfil separado de Chrome donde se guarda tu login de TradingView. En `%USERPROFILE%` (no `%TEMP%`) para que Windows no lo borre.
-- `--remote-debugging-port=9222` → abre CDP.
-- `--user-data-dir=...` → usa el perfil separado, no toca tu Chrome normal.
-- La URL → abre directo un chart.
-
-**Probarlo**: doble clic al `.bat`.
-
-1. Se abre una ventana de Chrome.
-2. Loguearte en TradingView (sólo la primera vez).
-3. Abrir cualquier chart.
-
-**Verificar CDP**: en la misma ventana de Chrome, ir a:
-
-```
-http://localhost:9222/json/version
-```
-
-Si ves JSON con `"Browser": "Chrome/..."`, CDP está vivo.
-
-### Paso 3 — Registrar el MCP en Claude Code
-
-Abrir el archivo de config de MCPs:
-
-```cmd
-notepad %USERPROFILE%\.mcp.json
-```
-
-Si Notepad pregunta "¿crear archivo?", decile **Sí**.
-
-Pegar (o mergear con lo que ya tengas):
-
-```json
-{
-  "mcpServers": {
-    "tradingview": {
-      "command": "node",
-      "args": ["C:\\Users\\TU_USUARIO\\Desktop\\tradingview-mcp-jackson\\src\\server.js"]
-    }
-  }
-}
-```
-
-Reemplazar `TU_USUARIO` por tu nombre de usuario Windows. Para saberlo:
-
-```cmd
-echo %USERNAME%
-```
-
-> **Importante**: las barras tienen que ser **dobles** (`\\`) en JSON. Una sola rompe el archivo.
-
-Si ya tenés otros MCPs en ese archivo, agregá sólo la entrada `"tradingview": {...}` dentro del `mcpServers` existente, separándola con coma.
-
-Ver [`mcp-config-example.json`](./mcp-config-example.json) como referencia.
-
-### Paso 4 — Primer uso
-
-1. **Reiniciar Claude Code** del todo (clic derecho en el ícono de la bandeja del sistema → Quit, y reabrir). Los MCPs sólo cargan al arrancar.
-2. Asegurate que el `.bat` esté corriendo (ventana de Chrome con TradingView abierta).
-3. En Claude Code, abrir un chat nuevo y escribir:
+1. **Doble clic a `launch-tv.bat`** (que Claude te creó en el Escritorio).
+2. En la ventana de Chrome que se abre, **logueate en TradingView** (solo la primera vez) y abrí cualquier chart.
+3. **Reiniciá Claude Code** por completo (bandeja del sistema → Quit → reabrir).
+4. En un chat nuevo, escribí:
 
    > **Usá tv_health_check**
 
@@ -199,28 +75,26 @@ Ver [`mcp-config-example.json`](./mcp-config-example.json) como referencia.
    }
    ```
 
-Si ves `cdp_connected: true`, ¡estás conectado!
+¡Listo, estás conectado!
 
 ---
 
 ## Uso diario
 
 1. Prender la PC.
-2. **Doble clic al `launch-tv.bat`** → se abre Chrome logueado con TradingView.
+2. **Doble clic a `launch-tv.bat`** → se abre Chrome con TradingView (ya logueado).
 3. Abrir Claude Code.
 4. Listo.
 
 **FAQ rápido**:
 
 - *¿Tengo que dejar Chrome abierto?* → Sí, mientras uses el MCP.
-- *¿Tengo que re-loguearme cada vez?* → No, el perfil guarda la sesión.
+- *¿Tengo que re-loguearme cada vez?* → No, el perfil se guarda en `%USERPROFILE%\tv-cdp-profile`.
 - *¿Puedo usar mi Chrome normal en paralelo?* → Sí, son perfiles separados.
 
 ---
 
 ## Ejemplos de comandos
-
-Probá en Claude Code:
 
 ```
 Usá chart_get_state y decime qué tengo en el chart
@@ -246,30 +120,35 @@ Dibujá una línea horizontal en 70000
 Corré un backtest desde el 2025-03-01 hasta hoy
 ```
 
-Ver todas las tools disponibles en el [CLAUDE.md del repo del MCP](https://github.com/LewisWJackson/tradingview-mcp-jackson/blob/main/CLAUDE.md).
+Ver todas las tools en el [CLAUDE.md del repo del MCP](https://github.com/LewisWJackson/tradingview-mcp-jackson/blob/main/CLAUDE.md).
+
+---
+
+## Fallbacks si algo falla
+
+- **Setup automático con script** (sin usar Claude): doble clic a [`setup.bat`](./setup.bat).
+- **Instalación 100% manual**: ver [MANUAL.md](./MANUAL.md).
 
 ---
 
 ## Troubleshooting
 
-Ver [`troubleshooting.md`](./troubleshooting.md) para la lista ampliada.
+Ver [`troubleshooting.md`](./troubleshooting.md).
 
-| Error | Causa | Fix |
-|-------|-------|-----|
-| `cdp_connected: false` | Chrome no corriendo con CDP | Doble clic al `launch-tv.bat` |
-| `ECONNREFUSED` | Mismo que arriba, o Chrome crasheó | Relanzar el `.bat` |
-| MCP no aparece en Claude | Error de sintaxis en `.mcp.json` | Validar en https://jsonlint.com |
-| `Port 9222 already in use` | Otro Chrome con CDP ya corriendo | Cerrar todos los Chrome, relanzar |
-| `node: command not found` | Node.js no instalado o PATH roto | Reinstalar Node, reiniciar PC |
-
-**Primer paso ante cualquier error**: cerrar Chrome y Claude Code, reabrir los dos.
+| Error | Fix rápido |
+|-------|------------|
+| `cdp_connected: false` | Doble clic al `launch-tv.bat` |
+| `ECONNREFUSED` | Relanzar el `.bat` |
+| MCP no aparece en Claude | Validar `%USERPROFILE%\.mcp.json` en https://jsonlint.com |
+| `Port 9222 already in use` | Cerrar todos los Chrome, relanzar |
+| Claude dice "no tengo permisos para winget" | Correr Claude Code como administrador |
 
 ---
 
 ## Créditos
 
-- Repo original del MCP: **[LewisWJackson/tradingview-mcp-jackson](https://github.com/LewisWJackson/tradingview-mcp-jackson)** — todo el código del servidor MCP es de Lewis W. Jackson.
-- Este repo contiene solo la guía de instalación en Windows y el launcher de Chrome.
+- Servidor MCP: **[LewisWJackson/tradingview-mcp-jackson](https://github.com/LewisWJackson/tradingview-mcp-jackson)** — todo el código del MCP es de Lewis W. Jackson.
+- Este repo: guía de instalación en Windows + prompt de setup + launcher.
 
 ## Licencia
 
